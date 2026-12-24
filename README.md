@@ -1,100 +1,88 @@
 # xutev
 
-xutev handles punycode host for URLs with no configuration and no third-party packages.
+Small TypeScript command for magic bytes across media types, written so the output can be committed and diffed.
 
-xutev - punycode host for URLs, in Python
+xutev - magic bytes for media types, in TypeScript
 
+## More docs
 
-## Documentation
-
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about punycode host
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/gomyx/xutev/releases) and [wiki](https://github.com/gomyx/xutev/wiki)
-
-## Motivation
-
-The short version: default ports (80, 443) are usually dropped in canonical form. Also, a path of /a/../b normalizes to /b, which some proxies skip.
-
-## Getting it
-
-```sh
-pip install git+https://github.com/gomyx/xutev
-```
-
-Single file, standard library only. Works on Python 3.10 or newer.
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## Running it
 
 ```sh
-python -m xutev sample.url
+npx xutev sample.mime
 ```
 
 From code:
 
-```python
-from main import run
+```ts
+import { run } from "./index";
 
-code = run(["--fail-fast", "sample.url"])
-raise SystemExit(code)
+process.exitCode = run(["--write", "sample.mime"]);
 ```
 
 Exit codes: 0 clean, 1 findings, 2 unreadable input.
+
+## Motivation
+
+Background. Parameters like charset are part of the media type and change its meaning. On top of that, type and subtype are case-insensitive, parameter values may not be.
+
+## Getting it
+
+```sh
+npm install github:gomyx/xutev
+```
+
+Single file, standard library only. Works on Node 20 or newer.
+
+## What it catches
+
+- Browsers sniff content and may ignore a declared type unless nosniff is set.
+- File extensions map to types differently across operating systems.
+- Application/octet-stream is the safe default for unknown binary data.
+- Multipart boundaries must not appear inside any part body.
 
 ## Flags
 
 | Option | Effect |
 |---|---|
-| `--write` | save a repaired copy as <input>.fixed |
-| `--fail-fast` | stop at the first finding |
-| `--limit N` | inspect at most N URLs |
+| `-` | read from stdin |
 | `--format ndjson` | one JSON object per finding |
+| `--limit N` | inspect at most N types |
+| `--silent` | suppress output; rely on the exit code |
 
-## What it catches
+## Known gaps
 
-- Percent-encoding is case-insensitive in hex digits but many tools compare bytes.
-- Query parameter order is not significant to most servers but breaks naive caching.
-- The WHATWG URL standard and RFC 3986 parse some inputs differently.
-- Internationalized domain names are compared in punycode form.
+Only the common dialects are covered; exotic ones are reported as unknown.
 
 ## Questions
-
-**Will it modify my URLs?**
-No. `--write` creates a separate file and leaves the original alone.
-
-**Is the ordering deterministic?**
-Findings are ordered by position, then by rule name.
-
-**How big can inputs be?**
-Inputs are processed URL by URL, so size is bounded by disk, not memory.
 
 **Why one file?**
 So it can be vendored into a repo and reviewed in a few minutes.
 
+**Will it modify my media types?**
+No. `--write` creates a separate file and leaves the original alone.
 
-## Known gaps
-
-Malformed URLs are flagged, not repaired.
 
 ## Helping out
 
-Patches with a fixture are easy to merge.
+Bug reports with a tiny reproducing type get fixed first.
 
-## Notes on URLs
+## Notes on media types
 
-Default ports (80, 443) are usually dropped in canonical form. A path of /a/../b normalizes to /b, which some proxies skip. Percent-encoding is case-insensitive in hex digits but many tools compare bytes. Query parameter order is not significant to most servers but breaks naive caching. The WHATWG URL standard and RFC 3986 parse some inputs differently. Internationalized domain names are compared in punycode form.
+Parameters like charset are part of the media type and change its meaning. Type and subtype are case-insensitive, parameter values may not be. Browsers sniff content and may ignore a declared type unless nosniff is set. File extensions map to types differently across operating systems. Application/octet-stream is the safe default for unknown binary data. Multipart boundaries must not appear inside any part body.
 
 ## Sample output
 
 ```
-xutev [repair] URL #1: default ports (80, 443) are usually dropped in canonical for
-xutev [pass] URL #2: a path of /a/../b normalizes to /b, which some proxies skip
-xutev [note] URL #3: percent-encoding is case-insensitive in hex digits but many 
-xutev [pass] URL #4: query parameter order is not significant to most servers but
-xutev [pass] URL #5: the WHATWG URL standard and RFC 3986 parse some inputs diffe
-xutev [pass] URL #6: internationalized domain names are compared in punycode form
+xutev [pass] type #1: parameters like charset are part of the media type and chang
+xutev [repair] type #2: type and subtype are case-insensitive, parameter values may 
+xutev [note] type #3: browsers sniff content and may ignore a declared type unless
+xutev [repair] type #4: file extensions map to types differently across operating sy
+xutev [pass] type #5: application/octet-stream is the safe default for unknown bin
+xutev [pass] type #6: multipart boundaries must not appear inside any part body
 ```
 
 ## Tests
@@ -103,8 +91,8 @@ Each rule has a fixture under tests/ and an expected report; the runner diffs th
 
 ## Choices made
 
-Findings go to stdout, diagnostics to stderr. Strict by default, with flags to loosen. Flags only, no config file.
+Flags only, no config file. Output is ordered and reproducible. Strict by default, with flags to loosen.
 
 ## History
 
-- v0.1.0: initial tagged release.
+- main: work in progress.
